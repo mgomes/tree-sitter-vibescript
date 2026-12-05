@@ -306,24 +306,39 @@ x?=y
 (ERROR)
 
 ==================
-Reject suffixed binding: {ready?:}
-:error
+Shorthand labels call suffixed methods
 ==================
 {ready?:}
-
----
-
-(ERROR)
-
-==================
-Reject suffixed binding: f(ready?:)
-:error
-==================
+{ ready?:, save!: }
 f(ready?:)
+f ready?:
 
 ---
 
-(ERROR)
+(program
+  (hash
+    (hash_entry
+      (method_name
+        (identifier))))
+  (hash
+    (hash_entry
+      (method_name
+        (identifier)))
+    (hash_entry
+      (method_name
+        (identifier))))
+  (call
+    (identifier)
+    (argument_list
+      (keyword_argument
+        (method_name
+          (identifier)))))
+  (command_call
+    (identifier)
+    (command_arguments
+      (keyword_argument
+        (method_name
+          (identifier))))))
 
 ==================
 Keyword prefixes in method names

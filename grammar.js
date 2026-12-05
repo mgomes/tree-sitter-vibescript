@@ -966,8 +966,8 @@ module.exports = grammar({
 
     keyword_argument: ($) =>
       choice(
-        seq(field("key", $.method_name), token(prec(3, ":")),
-          field("value", $._expression_or_closed_range)),
+        prec.right(seq(field("key", $.method_name), token(prec(3, ":")),
+          optional(field("value", $._expression_or_closed_range)))),
         prec.right(seq(
           field("key", choice($.identifier, $.constant, alias($._keyword_label, $.identifier))),
           token(prec(3, ":")),
@@ -1069,9 +1069,10 @@ module.exports = grammar({
           token(prec(3, ":")),
           field("value", alias($.nullable_builtin_type, $.type_annotation)),
         )),
-        // value omission: { name:, age: } takes the value from a local of the same name
+        // Value omission: { name:, age: } reads a local of the same name, and
+        // { ready?: } calls the method `ready?`.
         seq(
-          field("key", choice($.identifier, $.constant)),
+          field("key", choice($.identifier, $.constant, $.method_name)),
           token(prec(3, ":")),
         ),
       ),
