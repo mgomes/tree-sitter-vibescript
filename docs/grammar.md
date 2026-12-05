@@ -148,13 +148,7 @@ File fixtures keep their original module-resolution directory. Compiler
 rejections are recorded, never rewritten or counted as parser successes.
 
 Every accepted source is passed to the npm-installed Tree-sitter CLI. Any
-`ERROR`, `MISSING` node or parse timeout fails the gate, except for the exact
-retired sources in `test/name-suffix-exceptions.json`. That ledger lists 181
-v0.80.0 fixtures confirmed with `V0003` by the Rust suffix-branch binary, using
-SHA-256 of the complete source, original corpus locations and diagnostic spans.
-No spelling-based exclusion applies to new or edited programs. These sources are
-still parsed and listed in `retired-suffix-names.json`, separately from unexpected
-failures; remove ledger entries as the upstream fixtures migrate. The output directory
+`ERROR`, `MISSING` node or parse timeout fails the gate. The output directory
 contains compiler diagnostics, source origins, accepted fixtures and parser
 results. `--reuse-checks` reuses compiler results only when the binary and all
 source candidates are unchanged; parsing always runs again. The parser has a
