@@ -1,6 +1,6 @@
 # Grammar notes
 
-The reference is Rust Vibescript v0.80.0, especially `docs/language.md`, ADR-007,
+The reference is Rust Vibescript v0.101.0, especially `docs/language.md`, ADR-007,
 ADR-008 and the sources accepted by `vibes check`. The grammar supports typed
 locals, fields, constants and signatures; generic collection types; unions,
 optionals, tuples and open record shapes; type aliases; typed block signatures;
@@ -123,13 +123,18 @@ captures. Local-reference propagation excludes syntactic method names and labels
 ## Compiler compatibility exceptions
 
 ADR-008 prescribes parenless zero-argument calls and removes the empty regex.
-The v0.80.0 `vibes check` binary nevertheless accepts some `f()` calls when the
+The v0.101.0 `vibes check` binary nevertheless accepts some `f()` calls when the
 function has defaulted parameters, `yield()`, standalone `//`, and symbol-spelled
-field labels inside type shapes. Computed callees and nested declarations also
-appear in accepted fixtures. The editor
-accepts these spellings too so accepted programs always have intact syntax
-trees. Empty parentheses on other calls are left to the language server to
-reject. Documentation and examples use the canonical spellings.
+field labels inside type shapes. Computed callees also appear in accepted
+fixtures. The editor accepts these spellings too so accepted programs always have
+intact syntax trees. Empty parentheses on other calls are left to the language
+server to reject. Documentation and examples use the canonical spellings.
+
+The compiler rejects nested declarations (V0001): a class or enum anywhere but
+the top level, and a function anywhere but the top level or a class or module
+body. The grammar still parses classes and functions in those bodies.
+`class` and `def` are not reserved words, so without these productions a nested
+declaration would read as an error-free command call instead of failing.
 
 ## Corpus gate
 

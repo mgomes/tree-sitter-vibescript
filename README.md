@@ -1,7 +1,7 @@
 # tree-sitter-vibescript
 
 A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for
-[Vibescript 0.80.0](https://github.com/xipkit/vibescript/releases/tag/v0.80.0).
+[Vibescript 0.101.0](https://github.com/xipkit/vibescript/releases/tag/v0.101.0).
 The grammar and crate versions track the supported language release.
 
 ## Rust
@@ -9,7 +9,7 @@ The grammar and crate versions track the supported language release.
 Add the grammar and parser to your application:
 
 ```sh
-cargo add tree-sitter-vibescript@0.80.0 tree-sitter@0.26
+cargo add tree-sitter-vibescript@0.101.0 tree-sitter@0.26
 ```
 
 ```rust
@@ -54,7 +54,7 @@ the corpus, examples, Rust bindings, queries, and crate packaging. The
 Keep the versions in `Cargo.toml`, `package.json`, and `tree-sitter.json` aligned.
 Configure the repository's `CARGO_REGISTRY_TOKEN` Actions secret with a crates.io
 API token that can publish `tree-sitter-vibescript`. Publishing a GitHub release
-such as `v0.80.0` runs the crate tests and publishes that version to crates.io.
+such as `v0.101.0` runs the crate tests and publishes that version to crates.io.
 The publish workflow can also be run manually from `master` for an existing
 release tag. It accepts tags whose commits have reached `master`, checks the
 versions, and publishes the resolved commit even if a ref changes during the run.
