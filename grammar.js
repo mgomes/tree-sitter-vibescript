@@ -132,10 +132,11 @@ module.exports = grammar({
 
     _module_method: ($) => method($, $.self_method_name),
 
-    // `def name=(value)` declares a setter; the `=` must sit flush against
-    // the name so `def foo` followed by an assignment body stays separate.
+    // `def name=(value)` declares a setter. The compiler also accepts space
+    // before the `=`, as in `def name = (value: T)`; no statement starts with
+    // `=`, so the spaced form cannot swallow a body.
     setter_name: ($) =>
-      seq($.identifier, token.immediate("=")),
+      seq($.identifier, choice(token.immediate("="), "=")),
 
     _visibility_modifier: ($) =>
       choice(
@@ -152,7 +153,7 @@ module.exports = grammar({
       ),
 
     self_method_name: ($) =>
-      seq("self", ".", choice($.identifier, $.constant, $.method_name), optional(token.immediate("="))),
+      seq("self", ".", choice($.identifier, $.constant, $.method_name), optional(choice(token.immediate("="), "="))),
 
     export_method: ($) =>
       seq(
