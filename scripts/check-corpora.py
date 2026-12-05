@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 
 RUST_LITERAL = re.compile(
@@ -17,6 +18,9 @@ RUST_LITERAL = re.compile(
     r'|(?<![\w\'])"(?P<escaped>(?:[^"\\]|\\.)*)"',
     re.DOTALL,
 )
+
+# Linux rejects a single exec argument of 128 KiB or more (MAX_ARG_STRLEN).
+MAX_ARGUMENT_BYTES = 128 * 1024
 
 
 def rust_unescape(source):
@@ -120,8 +124,23 @@ def main():
         if key in checks:
             return key, checks[key]
         command = [str(vibes), 'check', '--json']
-        command.extend([str(path)] if path else ['--eval', code])
-        result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=30)
+        script = None
+        if path:
+            command.append(str(path))
+        elif len(code.encode()) < MAX_ARGUMENT_BYTES:
+            command.extend(['--eval', code])
+        else:
+            # A script resolves requires from its own directory, as `--eval` does
+            # from the working directory, so the file lives there.
+            with tempfile.NamedTemporaryFile('w', suffix='.vibe', dir=cwd, delete=False) as file:
+                file.write(code)
+            script = Path(file.name)
+            command.append(str(script))
+        try:
+            result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=30)
+        finally:
+            if script:
+                script.unlink()
         if result.returncode not in (0, 1):
             raise RuntimeError(f'{label}: compiler exited {result.returncode}: {result.stderr}')
         return key, {'accepted': result.returncode == 0, 'origin': label,
