@@ -89,6 +89,10 @@ text?=~/yes/
 text!=~/yes/
 :ok?==:other
 :ok!=:other
+s!~/z/
+S!~/z/
+@s!~/z/
+ok?!~/x/
 
 ---
 
@@ -126,7 +130,20 @@ text!=~/yes/
     (symbol))
   (binary
     (symbol)
-    (symbol)))
+    (symbol))
+  (binary
+    (identifier)
+    (regex))
+  (binary
+    (constant)
+    (regex))
+  (binary
+    (instance_variable)
+    (regex))
+  (binary
+    (method_name
+      (identifier))
+    (regex)))
 
 ==================
 Labels keep suffixes and annotations keep optional markers

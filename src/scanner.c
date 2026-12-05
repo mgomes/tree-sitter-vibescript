@@ -109,7 +109,11 @@ static bool word_is_keyword(const char *word, int len) {
   return false;
 }
 
-static bool suffix_boundary(TSLexer *lexer) {
+// Called just past a `?` or `!` that may end a method name. A suffix before a
+// single `=` is never part of a name (`a!=b`, `x?=y`), nor is a `!` before `~`
+// (`a!~b`); before `==` or `=~` the suffix stays (`ok?==true`).
+static bool suffix_boundary(TSLexer *lexer, int32_t suffix) {
+  if (suffix == '!' && lexer->lookahead == '~') return false;
   if (lexer->lookahead != '=') return true;
   advance(lexer);
   return lexer->lookahead == '=' || lexer->lookahead == '~';
@@ -175,9 +179,10 @@ static bool scan_contextual_word(TSLexer *lexer, const bool *valid_symbols,
   if (len <= 0) return false;
   if (lexer->lookahead == '?' || lexer->lookahead == '!') {
     if (!valid_symbols[SUFFIXED_KEYWORD] || !word_is_keyword(word, len)) return false;
+    int32_t suffix = lexer->lookahead;
     advance(lexer);
     lexer->mark_end(lexer);
-    if (!suffix_boundary(lexer)) return false;
+    if (!suffix_boundary(lexer, suffix)) return false;
     lexer->result_symbol = SUFFIXED_KEYWORD;
     return true;
   }
@@ -314,10 +319,11 @@ bool tree_sitter_vibescript_external_scanner_scan(void *payload, TSLexer *lexer,
   if (!saw_space && !saw_newline &&
       ((valid_symbols[PREDICATE_SUFFIX] && lexer->lookahead == '?') ||
        (valid_symbols[BANG_SUFFIX] && lexer->lookahead == '!'))) {
-    enum TokenType suffix = lexer->lookahead == '?' ? PREDICATE_SUFFIX : BANG_SUFFIX;
+    int32_t character = lexer->lookahead;
+    enum TokenType suffix = character == '?' ? PREDICATE_SUFFIX : BANG_SUFFIX;
     advance(lexer);
     lexer->mark_end(lexer);
-    if (!suffix_boundary(lexer)) return false;
+    if (!suffix_boundary(lexer, character)) return false;
     lexer->result_symbol = suffix;
     return true;
   }

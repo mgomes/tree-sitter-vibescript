@@ -119,6 +119,35 @@ fn adjacent_inequalities_never_become_assignments_or_suffixed_names() {
 }
 
 #[test]
+fn adjacent_negated_matches_never_become_suffixed_names() {
+    for source in [
+        "a!~b",
+        "LIMIT!~/x/",
+        "@s!~/x/",
+        "@@s!~/x/",
+        "user.left!~/x/",
+        "self!~/x/",
+        "café!~/x/",
+    ] {
+        let tree = parse(source);
+        let root = tree.root_node();
+        assert!(!root.has_error(), "{source}: {}", root.to_sexp());
+        let binary = root.named_child(0).unwrap();
+        assert_eq!(root.named_child_count(), 1, "{source}");
+        assert_eq!(binary.kind(), "binary", "{source}");
+        assert_eq!(
+            binary
+                .child(1)
+                .unwrap()
+                .utf8_text(source.as_bytes())
+                .unwrap(),
+            "!~",
+            "{source}"
+        );
+    }
+}
+
+#[test]
 fn suffix_boundary_changes_reparse_incrementally() {
     let mut parser = Parser::new();
     parser.set_language(&LANGUAGE.into()).unwrap();
