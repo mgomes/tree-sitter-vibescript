@@ -52,8 +52,9 @@ the corpus, examples, Rust bindings, queries, and crate packaging. The
 ## Releases
 
 Keep the versions in `Cargo.toml`, `package.json`, and `tree-sitter.json` aligned.
-Configure the repository's `CARGO_REGISTRY_TOKEN` Actions secret with a crates.io
-API token that can publish `tree-sitter-vibescript`. Publishing a GitHub release
+The publish workflow authenticates with crates.io trusted publishing, so the crate
+lists this repository's `publish.yml` as a trusted publisher and no token is
+stored. Publishing a GitHub release
 such as `v0.101.0` runs the crate tests and publishes that version to crates.io.
 The publish workflow can also be run manually from `master` for an existing
 release tag. It accepts tags whose commits have reached `master`, checks the
