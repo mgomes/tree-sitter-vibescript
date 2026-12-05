@@ -1,4 +1,4 @@
-# Vibescript 0.80.0 expressions.
+# Vibescript 0.101.0 expressions.
 name = "Ada"
 greeting = "hello #{name}"
 raw = 'no #{interpolation}'

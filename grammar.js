@@ -132,10 +132,11 @@ module.exports = grammar({
 
     _module_method: ($) => method($, $.self_method_name),
 
-    // `def name=(value)` declares a setter; the `=` must sit flush against
-    // the name so `def foo` followed by an assignment body stays separate.
+    // `def name=(value)` declares a setter. The compiler also accepts space
+    // before the `=`, as in `def name = (value: T)`; no statement starts with
+    // `=`, so the spaced form cannot swallow a body.
     setter_name: ($) =>
-      seq($.identifier, token.immediate("=")),
+      seq($.identifier, choice(token.immediate("="), "=")),
 
     _visibility_modifier: ($) =>
       choice(
@@ -152,7 +153,7 @@ module.exports = grammar({
       ),
 
     self_method_name: ($) =>
-      seq("self", ".", choice($.identifier, $.constant, $.method_name), optional(token.immediate("="))),
+      seq("self", ".", choice($.identifier, $.constant, $.method_name), optional(choice(token.immediate("="), "="))),
 
     export_method: ($) =>
       seq(
@@ -569,9 +570,20 @@ module.exports = grammar({
         $.scope_resolution,
         $.call,
         $.parenthesized,
+        alias($._bare_method_name, $.method_name),
         alias($._assignable_member_access, $.member_access),
+        alias($._suffixed_receiver_access, $.member_access),
         alias($._assignable_subscript, $.subscript),
       ),
+
+    // A suffixed method may be called earlier in a target's receiver chain,
+    // as in `box.ready?.value = 1`, though not as the assigned member itself.
+    _suffixed_receiver_access: ($) =>
+      prec.left(PREC.CALL - 1, seq(
+        $._assignable_receiver,
+        ".",
+        $.method_name,
+      )),
 
     // Nested destructuring groups: x, (y, z) = [1, [2, 3]] and the
     // bracket spelling x, [y, z] = ... Two elements minimum keeps a
@@ -966,8 +978,8 @@ module.exports = grammar({
 
     keyword_argument: ($) =>
       choice(
-        seq(field("key", $.method_name), token(prec(3, ":")),
-          field("value", $._expression_or_closed_range)),
+        prec.right(seq(field("key", $.method_name), token(prec(3, ":")),
+          optional(field("value", $._expression_or_closed_range)))),
         prec.right(seq(
           field("key", choice($.identifier, $.constant, alias($._keyword_label, $.identifier))),
           token(prec(3, ":")),
@@ -1069,9 +1081,10 @@ module.exports = grammar({
           token(prec(3, ":")),
           field("value", alias($.nullable_builtin_type, $.type_annotation)),
         )),
-        // value omission: { name:, age: } takes the value from a local of the same name
+        // Value omission: { name:, age: } reads a local of the same name, and
+        // { ready?: } calls the method `ready?`.
         seq(
-          field("key", choice($.identifier, $.constant)),
+          field("key", choice($.identifier, $.constant, $.method_name)),
           token(prec(3, ":")),
         ),
       ),

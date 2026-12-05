@@ -337,11 +337,20 @@
           "name": "identifier"
         },
         {
-          "type": "IMMEDIATE_TOKEN",
-          "content": {
-            "type": "STRING",
-            "value": "="
-          }
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "="
+              }
+            },
+            {
+              "type": "STRING",
+              "value": "="
+            }
+          ]
         }
       ]
     },
@@ -481,11 +490,20 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "IMMEDIATE_TOKEN",
-              "content": {
-                "type": "STRING",
-                "value": "="
-              }
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "IMMEDIATE_TOKEN",
+                  "content": {
+                    "type": "STRING",
+                    "value": "="
+                  }
+                },
+                {
+                  "type": "STRING",
+                  "value": "="
+                }
+              ]
             },
             {
               "type": "BLANK"
@@ -2840,7 +2858,25 @@
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
+            "name": "_bare_method_name"
+          },
+          "named": true,
+          "value": "method_name"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
             "name": "_assignable_member_access"
+          },
+          "named": true,
+          "value": "member_access"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_suffixed_receiver_access"
           },
           "named": true,
           "value": "member_access"
@@ -2855,6 +2891,27 @@
           "value": "subscript"
         }
       ]
+    },
+    "_suffixed_receiver_access": {
+      "type": "PREC_LEFT",
+      "value": 16,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_assignable_receiver"
+          },
+          {
+            "type": "STRING",
+            "value": "."
+          },
+          {
+            "type": "SYMBOL",
+            "name": "method_name"
+          }
+        ]
+      }
     },
     "destructured_target": {
       "type": "CHOICE",
@@ -5438,36 +5495,48 @@
       "type": "CHOICE",
       "members": [
         {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "key",
-              "content": {
-                "type": "SYMBOL",
-                "name": "method_name"
-              }
-            },
-            {
-              "type": "TOKEN",
-              "content": {
-                "type": "PREC",
-                "value": 3,
+          "type": "PREC_RIGHT",
+          "value": 0,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "key",
                 "content": {
-                  "type": "STRING",
-                  "value": ":"
+                  "type": "SYMBOL",
+                  "name": "method_name"
                 }
+              },
+              {
+                "type": "TOKEN",
+                "content": {
+                  "type": "PREC",
+                  "value": 3,
+                  "content": {
+                    "type": "STRING",
+                    "value": ":"
+                  }
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "FIELD",
+                    "name": "value",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_expression_or_closed_range"
+                    }
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
               }
-            },
-            {
-              "type": "FIELD",
-              "name": "value",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_expression_or_closed_range"
-              }
-            }
-          ]
+            ]
+          }
         },
         {
           "type": "PREC_RIGHT",
@@ -6008,6 +6077,10 @@
                   {
                     "type": "SYMBOL",
                     "name": "constant"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "method_name"
                   }
                 ]
               }

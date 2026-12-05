@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 
 RUST_LITERAL = re.compile(
@@ -17,6 +18,9 @@ RUST_LITERAL = re.compile(
     r'|(?<![\w\'])"(?P<escaped>(?:[^"\\]|\\.)*)"',
     re.DOTALL,
 )
+
+# Linux rejects a single exec argument of 128 KiB or more (MAX_ARG_STRLEN).
+MAX_ARGUMENT_BYTES = 128 * 1024
 
 
 def rust_unescape(source):
@@ -77,17 +81,10 @@ def candidates(root):
                                 yield origin, code, path.parent, None
 
 
-def partition_results(summary, manifest, exceptions):
+def parse_failures(summary, manifest):
     origins = {item['path']: item['origin'] for item in manifest}
-    failures, retired = [], []
-    for item in summary['parse_summaries']:
-        result = {**item, 'origin': origins[item['file']]}
-        digest = hashlib.sha256(Path(item['file']).read_bytes()).hexdigest()
-        if digest in exceptions:
-            retired.append({**result, 'sha256': digest, 'diagnostics': exceptions[digest]['diagnostics']})
-        elif not item['successful']:
-            failures.append(result)
-    return failures, retired
+    return [{**item, 'origin': origins[item['file']]}
+            for item in summary['parse_summaries'] if not item['successful']]
 
 
 def main():
@@ -127,8 +124,23 @@ def main():
         if key in checks:
             return key, checks[key]
         command = [str(vibes), 'check', '--json']
-        command.extend([str(path)] if path else ['--eval', code])
-        result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=30)
+        script = None
+        if path:
+            command.append(str(path))
+        elif len(code.encode()) < MAX_ARGUMENT_BYTES:
+            command.extend(['--eval', code])
+        else:
+            # A script resolves requires from its own directory, as `--eval` does
+            # from the working directory, so the file lives there.
+            with tempfile.NamedTemporaryFile('w', suffix='.vibe', dir=cwd, delete=False) as file:
+                file.write(code)
+            script = Path(file.name)
+            command.append(str(script))
+        try:
+            result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=30)
+        finally:
+            if script:
+                script.unlink()
         if result.returncode not in (0, 1):
             raise RuntimeError(f'{label}: compiler exited {result.returncode}: {result.stderr}')
         return key, {'accepted': result.returncode == 0, 'origin': label,
@@ -165,20 +177,16 @@ def main():
         raise RuntimeError('Tree-sitter did not produce a parse summary; see parse.log')
     summary = json.loads(result.stdout[start:])
     (output / 'parse-summary.json').write_text(json.dumps(summary, indent=2) + '\n')
-    exceptions = json.loads((grammar / 'test/name-suffix-exceptions.json').read_text())
-    failures, retired = partition_results(summary, manifest,
-                                         {item['sha256']: item for item in exceptions['sources']})
+    failures = parse_failures(summary, manifest)
     (output / 'failures.json').write_text(json.dumps(failures, indent=2) + '\n')
-    (output / 'retired-suffix-names.json').write_text(json.dumps(retired, indent=2) + '\n')
     if summary['source_count'] != len(accepted) or len(summary['parse_summaries']) != len(accepted):
         raise RuntimeError('Tree-sitter did not check every accepted fixture')
     print(f'{len(accepted)} accepted sources; {len(sources) - len(accepted)} rejected candidates; parse exit {result.returncode}')
-    print(f'{len(retired)} obsolete suffix-name fixtures listed separately; {len(failures)} unexpected parse failures')
+    print(f'{len(failures)} parse failures')
     print(f'Origins, compiler diagnostics and parser results: {output}')
     for failure in failures[:20]:
         print(f"Failed: {failure['origin']} ({failure['file']})")
-    expected_failure_exit = result.returncode == 1 and any(not item['successful'] for item in retired)
-    return bool(failures) or (result.returncode != 0 and not expected_failure_exit)
+    return bool(failures) or result.returncode != 0
 
 
 if __name__ == '__main__':

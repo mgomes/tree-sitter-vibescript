@@ -1,4 +1,4 @@
-# Vibescript 0.80.0 declarations.
+# Vibescript 0.101.0 declarations.
 enum Status
   Draft
   Published

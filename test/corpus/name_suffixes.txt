@@ -89,6 +89,10 @@ text?=~/yes/
 text!=~/yes/
 :ok?==:other
 :ok!=:other
+s!~/z/
+S!~/z/
+@s!~/z/
+ok?!~/x/
 
 ---
 
@@ -126,7 +130,20 @@ text!=~/yes/
     (symbol))
   (binary
     (symbol)
-    (symbol)))
+    (symbol))
+  (binary
+    (identifier)
+    (regex))
+  (binary
+    (constant)
+    (regex))
+  (binary
+    (instance_variable)
+    (regex))
+  (binary
+    (method_name
+      (identifier))
+    (regex)))
 
 ==================
 Labels keep suffixes and annotations keep optional markers
@@ -289,24 +306,103 @@ x?=y
 (ERROR)
 
 ==================
-Reject suffixed binding: {ready?:}
-:error
+Shorthand labels call suffixed methods
 ==================
 {ready?:}
+{ ready?:, save!: }
+f(ready?:)
+f ready?:
 
 ---
 
-(ERROR)
+(program
+  (hash
+    (hash_entry
+      (method_name
+        (identifier))))
+  (hash
+    (hash_entry
+      (method_name
+        (identifier)))
+    (hash_entry
+      (method_name
+        (identifier))))
+  (call
+    (identifier)
+    (argument_list
+      (keyword_argument
+        (method_name
+          (identifier)))))
+  (command_call
+    (identifier)
+    (command_arguments
+      (keyword_argument
+        (method_name
+          (identifier))))))
 
 ==================
-Reject suffixed binding: f(ready?:)
+Reject suffixed assignment member: h.ready? = 1
 :error
 ==================
-f(ready?:)
+h.ready? = 1
 
 ---
 
 (ERROR)
+
+==================
+Reject suffixed assignment member: h.ready! += 1
+:error
+==================
+h.ready! += 1
+
+---
+
+(ERROR)
+
+==================
+Assignment receivers call suffixed methods
+==================
+box?.value = 2
+C.new.items![0] = 2
+box.ready?.value = 1
+a.b!.c += 1
+
+---
+
+(program
+  (assignment
+    (member_access
+      (method_name
+        (identifier))
+      (identifier))
+    (integer))
+  (assignment
+    (subscript
+      (member_access
+        (member_access
+          (constant)
+          (identifier))
+        (method_name
+          (identifier)))
+      (integer))
+    (integer))
+  (assignment
+    (member_access
+      (member_access
+        (identifier)
+        (method_name
+          (identifier)))
+      (identifier))
+    (integer))
+  (compound_assignment
+    (member_access
+      (member_access
+        (identifier)
+        (method_name
+          (identifier)))
+      (identifier))
+    (integer)))
 
 ==================
 Keyword prefixes in method names

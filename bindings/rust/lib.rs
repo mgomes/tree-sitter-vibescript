@@ -1,4 +1,4 @@
-//! Vibescript 0.80.0 grammar for the [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) parser.
+//! Vibescript 0.101.0 grammar for the [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) parser.
 //!
 //! ```
 //! let mut parser = tree_sitter::Parser::new();

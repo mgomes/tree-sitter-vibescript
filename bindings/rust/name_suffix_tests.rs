@@ -34,6 +34,13 @@ fn suffixes_are_method_names_or_explicit_string_labels() {
         "value: User? = nil",
         "h: {ready?: bool} = {}",
         "{value: comparable?}",
+        "{ready?:}",
+        "{ ready?:, save!: }",
+        "f(ready?:)",
+        "f ready?:",
+        "box?.value = 2",
+        "C.new.items![0] = 2",
+        "box.ready?.value = 1",
     ] {
         let tree = parse(source);
         assert!(
@@ -74,8 +81,8 @@ fn suffixes_are_rejected_in_every_binding_namespace() {
         "enum Ready; Done?; end",
         "type Ready! = bool",
         "begin; 1; rescue => error!; 2; end",
-        "{ready?:}",
-        "f(ready?:)",
+        "h.ready? = 1",
+        "h.ready! += 1",
         "(x!) = 1",
         "$global?",
     ] {
@@ -113,6 +120,35 @@ fn adjacent_inequalities_never_become_assignments_or_suffixed_names() {
                 .utf8_text(source.as_bytes())
                 .unwrap(),
             "!=",
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn adjacent_negated_matches_never_become_suffixed_names() {
+    for source in [
+        "a!~b",
+        "LIMIT!~/x/",
+        "@s!~/x/",
+        "@@s!~/x/",
+        "user.left!~/x/",
+        "self!~/x/",
+        "café!~/x/",
+    ] {
+        let tree = parse(source);
+        let root = tree.root_node();
+        assert!(!root.has_error(), "{source}: {}", root.to_sexp());
+        let binary = root.named_child(0).unwrap();
+        assert_eq!(root.named_child_count(), 1, "{source}");
+        assert_eq!(binary.kind(), "binary", "{source}");
+        assert_eq!(
+            binary
+                .child(1)
+                .unwrap()
+                .utf8_text(source.as_bytes())
+                .unwrap(),
+            "!~",
             "{source}"
         );
     }

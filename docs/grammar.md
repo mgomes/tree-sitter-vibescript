@@ -1,6 +1,6 @@
 # Grammar notes
 
-The reference is Rust Vibescript v0.80.0, especially `docs/language.md`, ADR-007,
+The reference is Rust Vibescript v0.101.0, especially `docs/language.md`, ADR-007,
 ADR-008 and the sources accepted by `vibes check`. The grammar supports typed
 locals, fields, constants and signatures; generic collection types; unions,
 optionals, tuples and open record shapes; type aliases; typed block signatures;
@@ -123,13 +123,18 @@ captures. Local-reference propagation excludes syntactic method names and labels
 ## Compiler compatibility exceptions
 
 ADR-008 prescribes parenless zero-argument calls and removes the empty regex.
-The v0.80.0 `vibes check` binary nevertheless accepts some `f()` calls when the
+The v0.101.0 `vibes check` binary nevertheless accepts some `f()` calls when the
 function has defaulted parameters, `yield()`, standalone `//`, and symbol-spelled
-field labels inside type shapes. Computed callees and nested declarations also
-appear in accepted fixtures. The editor
-accepts these spellings too so accepted programs always have intact syntax
-trees. Empty parentheses on other calls are left to the language server to
-reject. Documentation and examples use the canonical spellings.
+field labels inside type shapes. Computed callees also appear in accepted
+fixtures. The editor accepts these spellings too so accepted programs always have
+intact syntax trees. Empty parentheses on other calls are left to the language
+server to reject. Documentation and examples use the canonical spellings.
+
+The compiler rejects nested declarations (V0001): a class or enum anywhere but
+the top level, and a function anywhere but the top level or a class or module
+body. The grammar still parses classes and functions in those bodies.
+`class` and `def` are not reserved words, so without these productions a nested
+declaration would read as an error-free command call instead of failing.
 
 ## Corpus gate
 
@@ -148,13 +153,7 @@ File fixtures keep their original module-resolution directory. Compiler
 rejections are recorded, never rewritten or counted as parser successes.
 
 Every accepted source is passed to the npm-installed Tree-sitter CLI. Any
-`ERROR`, `MISSING` node or parse timeout fails the gate, except for the exact
-retired sources in `test/name-suffix-exceptions.json`. That ledger lists 181
-v0.80.0 fixtures confirmed with `V0003` by the Rust suffix-branch binary, using
-SHA-256 of the complete source, original corpus locations and diagnostic spans.
-No spelling-based exclusion applies to new or edited programs. These sources are
-still parsed and listed in `retired-suffix-names.json`, separately from unexpected
-failures; remove ledger entries as the upstream fixtures migrate. The output directory
+`ERROR`, `MISSING` node or parse timeout fails the gate. The output directory
 contains compiler diagnostics, source origins, accepted fixtures and parser
 results. `--reuse-checks` reuses compiler results only when the binary and all
 source candidates are unchanged; parsing always runs again. The parser has a
