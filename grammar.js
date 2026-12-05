@@ -569,9 +569,20 @@ module.exports = grammar({
         $.scope_resolution,
         $.call,
         $.parenthesized,
+        alias($._bare_method_name, $.method_name),
         alias($._assignable_member_access, $.member_access),
+        alias($._suffixed_receiver_access, $.member_access),
         alias($._assignable_subscript, $.subscript),
       ),
+
+    // A suffixed method may be called earlier in a target's receiver chain,
+    // as in `box.ready?.value = 1`, though not as the assigned member itself.
+    _suffixed_receiver_access: ($) =>
+      prec.left(PREC.CALL - 1, seq(
+        $._assignable_receiver,
+        ".",
+        $.method_name,
+      )),
 
     // Nested destructuring groups: x, (y, z) = [1, [2, 3]] and the
     // bracket spelling x, [y, z] = ... Two elements minimum keeps a

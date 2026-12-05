@@ -38,6 +38,9 @@ fn suffixes_are_method_names_or_explicit_string_labels() {
         "{ ready?:, save!: }",
         "f(ready?:)",
         "f ready?:",
+        "box?.value = 2",
+        "C.new.items![0] = 2",
+        "box.ready?.value = 1",
     ] {
         let tree = parse(source);
         assert!(
@@ -78,6 +81,8 @@ fn suffixes_are_rejected_in_every_binding_namespace() {
         "enum Ready; Done?; end",
         "type Ready! = bool",
         "begin; 1; rescue => error!; 2; end",
+        "h.ready? = 1",
+        "h.ready! += 1",
         "(x!) = 1",
         "$global?",
     ] {

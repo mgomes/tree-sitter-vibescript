@@ -2840,7 +2840,25 @@
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
+            "name": "_bare_method_name"
+          },
+          "named": true,
+          "value": "method_name"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
             "name": "_assignable_member_access"
+          },
+          "named": true,
+          "value": "member_access"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_suffixed_receiver_access"
           },
           "named": true,
           "value": "member_access"
@@ -2855,6 +2873,27 @@
           "value": "subscript"
         }
       ]
+    },
+    "_suffixed_receiver_access": {
+      "type": "PREC_LEFT",
+      "value": 16,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_assignable_receiver"
+          },
+          {
+            "type": "STRING",
+            "value": "."
+          },
+          {
+            "type": "SYMBOL",
+            "name": "method_name"
+          }
+        ]
+      }
     },
     "destructured_target": {
       "type": "CHOICE",
